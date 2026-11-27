@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "dgSpecHash": "k7WW3gI6kHA=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\juan\\Desktop\\SIGEPP\\Backend\\SIGEPP.Api\\SIGEPP.Api\\SIGEPP.Api.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\juan\\.nuget\\packages\\microsoft.aspnetcore.openapi\\9.0.14\\microsoft.aspnetcore.openapi.9.0.14.nupkg.sha512",
+    "C:\\Users\\juan\\.nuget\\packages\\microsoft.openapi\\1.6.17\\microsoft.openapi.1.6.17.nupkg.sha512"
+  ],
+  "logs": []
+}
