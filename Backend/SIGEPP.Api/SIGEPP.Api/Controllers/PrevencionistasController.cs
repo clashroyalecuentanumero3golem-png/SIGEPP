@@ -156,11 +156,19 @@ public class PrevencionistasController : ControllerBase
         if (prevencionista == null || string.IsNullOrWhiteSpace(prevencionista.ClaveHash))
             return Unauthorized(new { mensaje = "RUT o contraseña incorrectos." });
 
-        var resultado = _passwordHasher.VerifyHashedPassword(
-            prevencionista,
-            prevencionista.ClaveHash,
-            dto.Password
-        );
+        PasswordVerificationResult resultado;
+        try
+        {
+            resultado = _passwordHasher.VerifyHashedPassword(
+                prevencionista,
+                prevencionista.ClaveHash,
+                dto.Password
+            );
+        }
+        catch (FormatException)
+        {
+            return Unauthorized(new { mensaje = "RUT o contraseña incorrectos." });
+        }
 
         if (resultado == PasswordVerificationResult.Failed)
             return Unauthorized(new { mensaje = "RUT o contraseña incorrectos." });
