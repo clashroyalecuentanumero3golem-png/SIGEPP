@@ -1,6 +1,79 @@
-@SIGEPP.Api_HostAddress = http://localhost:5156
+@baseUrl = https://localhost:7187
 
-GET {{SIGEPP.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+### 1. Crear una Obra
+POST {{baseUrl}}/api/obras
+Content-Type: application/json
 
-###
+{
+  "nombreObra": "Obra Edificio Central",
+  "codigoUnico": "OBR-001"
+}
+
+### 2. Listar Obras
+GET {{baseUrl}}/api/obras
+
+### 3. Crear Trabajador
+POST {{baseUrl}}/api/trabajadores
+Content-Type: application/json
+
+{
+  "idObra": 1,
+  "rut": "18.456.789-2",
+  "nombre": "Carlos Rojas",
+  "cargo": "Maestro Albañil",
+  "estadoInduccion": "Completada"
+}
+
+### 4. Registrar Asistencia
+POST {{baseUrl}}/api/asistencias
+Content-Type: application/json
+
+{
+  "idTrabajador": 1,
+  "fechaAsistencia": "2026-11-27",
+  "horaIngreso": "08:00:00"
+}
+
+### 5. Registrar Inspección (debe pasar semáforo a "Naranja")
+POST {{baseUrl}}/api/inspecciones
+Content-Type: application/json
+
+{
+  "idTrabajador": 1,
+  "usoCorrecto": true,
+  "estadoFisico": "Regular",
+  "observacion": "Casco con leve desgaste"
+}
+
+### 6. Crear EPP en Inventario
+POST {{baseUrl}}/api/eppinventario
+Content-Type: application/json
+
+{
+  "idObra": 1,
+  "nombreEpp": "Casco de Seguridad",
+  "stockActual": 10
+}
+
+### 7. Registrar Movimiento de EPP (Entrega)
+POST {{baseUrl}}/api/movimientosepp
+Content-Type: application/json
+
+{
+  "idTrabajador": 1,
+  "tipoMovimiento": "Entrega",
+  "firmaConstancia": "Firma digital Carlos Rojas - 18.456.789-2",
+  "semaforoResultante": "Verde",
+  "detalles": [
+    {
+      "idEpp": 1,
+      "cantidad": 2
+    }
+  ]
+}
+
+### 8. Revisar stock del inventario
+GET {{baseUrl}}/api/eppinventario?idObra=1
+
+### 9. Revisar estado del trabajador
+GET {{baseUrl}}/api/trabajadores/1
