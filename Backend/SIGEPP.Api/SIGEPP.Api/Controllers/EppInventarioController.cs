@@ -56,6 +56,30 @@ public class EppInventarioController : ControllerBase
         return CreatedAtAction(nameof(GetEpp), new { id = nuevo.IdEpp }, nuevo);
     }
 
+    // PUT: api/eppinventario/5
+    [HttpPut("{id}")]
+    public async Task<ActionResult<EppInventario>> ActualizarEpp(int id, [FromBody] ActualizarEppDto dto)
+    {
+        var item = await _context.InventarioEpp.FindAsync(id);
+        if (item == null)
+            return NotFound(new { mensaje = "Ítem de EPP no encontrado." });
+
+        bool obraExiste = await _context.Obras.AnyAsync(o => o.IdObra == dto.IdObra);
+        if (!obraExiste)
+            return BadRequest(new { mensaje = "La obra indicada no existe." });
+
+        if (dto.StockActual < 0)
+            return BadRequest(new { mensaje = "El stock no puede ser menor que 0." });
+
+        item.NombreEpp = dto.NombreEpp;
+        item.StockActual = dto.StockActual;
+        item.IdObra = dto.IdObra;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(item);
+    }
+
     // PATCH: api/eppinventario/5/stock
     [HttpPatch("{id}/stock")]
     public async Task<ActionResult<EppInventario>> AjustarStock(int id, [FromBody] AjustarStockDto dto)
@@ -78,4 +102,11 @@ public class EppInventarioController : ControllerBase
 public class AjustarStockDto
 {
     public int DeltaStock { get; set; }
+}
+
+public class ActualizarEppDto
+{
+    public string NombreEpp { get; set; } = string.Empty;
+    public int StockActual { get; set; }
+    public int IdObra { get; set; }
 }
