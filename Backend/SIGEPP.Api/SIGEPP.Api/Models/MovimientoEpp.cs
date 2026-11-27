@@ -28,7 +28,7 @@ public class MovimientoEpp
 
     [Required]
     [Column("semaforo_resultante")]
-    public string SemafotoResultante { get; set; } = string.Empty;
+    public string SemaforoResultante { get; set; } = string.Empty;
 
     [ForeignKey(nameof(IdTrabajador))]
     public Trabajador? Trabajador { get; set; }

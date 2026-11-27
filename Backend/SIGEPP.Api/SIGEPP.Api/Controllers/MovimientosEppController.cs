@@ -60,7 +60,7 @@ public class MovimientosEppController : ControllerBase
                 ? DateTime.UtcNow
                 : DateTime.SpecifyKind(dto.FechaMovimiento, DateTimeKind.Utc),
             FirmaConstancia = dto.FirmaConstancia.Trim(),
-            SemafotoResultante = "Verde"
+            SemaforoResultante = "Verde"
         };
 
         foreach (var detDto in dto.Detalles)
@@ -103,7 +103,7 @@ public class MovimientosEppController : ControllerBase
         else
             semaforo = "Verde";
 
-        movimiento.SemafotoResultante = semaforo;
+        movimiento.SemaforoResultante = semaforo;
         trabajador.EstadoSemaforo = semaforo;
 
         _context.MovimientosEpp.Add(movimiento);
