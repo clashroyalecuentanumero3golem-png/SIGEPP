@@ -48,4 +48,33 @@ public class ObrasController : ControllerBase
 
         return CreatedAtAction(nameof(GetObra), new { id = nuevaObra.IdObra }, nuevaObra);
     }
+
+    // POST: api/obras/login-codigo
+    [HttpPost("login-codigo")]
+    public async Task<ActionResult<object>> LoginPorCodigo([FromBody] LoginObraDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.CodigoUnico))
+            return BadRequest(new { mensaje = "Debes ingresar el código único de obra." });
+
+        string codigoNormalizado = dto.CodigoUnico.Trim();
+
+        var obra = await _context.Obras
+            .AsNoTracking()
+            .FirstOrDefaultAsync(o => o.CodigoUnico == codigoNormalizado);
+
+        if (obra == null)
+            return Unauthorized(new { mensaje = "Código único de obra inválido." });
+
+        return Ok(new
+        {
+            idObra = obra.IdObra,
+            nombreObra = obra.NombreObra,
+            codigoUnico = obra.CodigoUnico
+        });
+    }
+}
+
+public class LoginObraDto
+{
+    public string CodigoUnico { get; set; } = string.Empty;
 }
