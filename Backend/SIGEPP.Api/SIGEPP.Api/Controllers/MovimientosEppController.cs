@@ -60,7 +60,7 @@ public class MovimientosEppController : ControllerBase
                 ? DateTime.UtcNow
                 : DateTime.SpecifyKind(dto.FechaMovimiento, DateTimeKind.Utc),
             FirmaConstancia = dto.FirmaConstancia.Trim(),
-            SemaforoResultante = "Verde"
+            SemaforoResultante = "Rojo"
         };
 
         foreach (var detDto in dto.Detalles)
@@ -91,22 +91,17 @@ public class MovimientosEppController : ControllerBase
             });
         }
 
-        string semaforo = string.IsNullOrWhiteSpace(dto.SemafotoResultante)
-            ? (tipo == "devolucion" ? "Naranja" : "Verde")
-            : dto.SemafotoResultante.Trim();
-
-        string semNorm = semaforo.ToLowerInvariant();
-        if (semNorm == "naranja" || semNorm == "orange")
-            semaforo = "Naranja";
-        else if (semNorm == "rojo" || semNorm == "red")
-            semaforo = "Rojo";
-        else
-            semaforo = "Verde";
-
-        movimiento.SemaforoResultante = semaforo;
-        trabajador.EstadoSemaforo = semaforo;
-
         _context.MovimientosEpp.Add(movimiento);
+        await _context.SaveChangesAsync();
+
+        var trabajadoresCtrl = new TrabajadoresController(_context);
+        string semaforoCalculado = await trabajadoresCtrl.CalcularSemaforoPorEppAsync(
+            trabajador.IdTrabajador,
+            trabajador.IdObra);
+
+        movimiento.SemaforoResultante = semaforoCalculado;
+        trabajador.EstadoSemaforo = semaforoCalculado;
+
         await _context.SaveChangesAsync();
         await tx.CommitAsync();
 

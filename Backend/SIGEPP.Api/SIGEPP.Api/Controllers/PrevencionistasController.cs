@@ -36,6 +36,12 @@ public class PrevencionistasController : ControllerBase
         string CodigoUnico
     );
 
+    public record CambiarPasswordDto(
+        int IdPrevencionista,
+        string PasswordActual,
+        string NuevaPassword
+    );
+
     // GET: api/prevencionistas?idObra=1
     [HttpGet]
     public async Task<ActionResult<IEnumerable<object>>> GetPrevencionistas([FromQuery] int? idObra)
@@ -212,6 +218,37 @@ public class PrevencionistasController : ControllerBase
             prevencionista.Rut,
             prevencionista.Nombre
         });
+    }
+
+    // POST: api/prevencionistas/cambiar-password
+    [HttpPost("cambiar-password")]
+    public async Task<IActionResult> CambiarPassword([FromBody] CambiarPasswordDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.PasswordActual) || string.IsNullOrWhiteSpace(dto.NuevaPassword))
+            return BadRequest(new { mensaje = "Debe ingresar la contraseña actual y la nueva contraseña." });
+
+        if (dto.NuevaPassword.Length < 6)
+            return BadRequest(new { mensaje = "La nueva contraseña debe tener al menos 6 caracteres." });
+
+        var prevencionista = await _context.Prevencionistas.FindAsync(dto.IdPrevencionista);
+        if (prevencionista == null)
+            return NotFound(new { mensaje = "Prevencionista no encontrado." });
+
+        if (string.IsNullOrWhiteSpace(prevencionista.ClaveHash))
+            return BadRequest(new { mensaje = "La cuenta no tiene una contraseña válida configurada." });
+
+        var verificacion = _passwordHasher.VerifyHashedPassword(
+            prevencionista,
+            prevencionista.ClaveHash,
+            dto.PasswordActual);
+
+        if (verificacion == PasswordVerificationResult.Failed)
+            return BadRequest(new { mensaje = "La contraseña actual es incorrecta." });
+
+        prevencionista.ClaveHash = _passwordHasher.HashPassword(prevencionista, dto.NuevaPassword);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { mensaje = "Contraseña actualizada correctamente." });
     }
 
     private static string NormalizarRut(string? rut)
