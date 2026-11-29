@@ -47,7 +47,7 @@ public class TrabajadoresController : ControllerBase
     }
 
     // POST: api/trabajadores
-    // Siempre inicia en "Rojo" (sin EPP) y no permite elegir semáforo al crear
+    // Siempre inicia en "Rojo" y no permite elegir semáforo al crear
     [HttpPost]
     public async Task<ActionResult<Trabajador>> CrearTrabajador([FromBody] CrearTrabajadorDto dto)
     {
@@ -156,12 +156,27 @@ public class TrabajadoresController : ControllerBase
         return Ok(new { mensaje = "Trabajador eliminado correctamente." });
     }
 
-    // Calcula semáforo según cantidad de tipos de EPP distintos asignados vs meta de la obra
-    // Meta base = 4 (casco, calzado, chaleco, lentes); sube automáticamente si se agregan más elementos en la obra
+    // Calcula semáforo según:
+    // 1) Si su última inspección está en "Dañado" o "Vencido" -> "Naranja"
+    // 2) Si no, según EPP vigentes vs total de ítems en el inventario de la obra:
+    //    0 EPP -> "Rojo"
+    //    1 a (totalInventario - 1) -> "Naranja"
+    //    >= totalInventario -> "Verde"
     [NonAction]
     public async Task<string> CalcularSemaforoPorEppAsync(int idTrabajador, int idObra)
     {
+        var ultimaInspeccion = await _context.Inspecciones
+            .Where(i => i.IdTrabajador == idTrabajador)
+            .OrderByDescending(i => i.FechaInspeccion)
+            .ThenByDescending(i => i.IdInspeccion)
+            .FirstOrDefaultAsync();
+
+        if (ultimaInspeccion != null && EsEstadoDañadoOVencido(ultimaInspeccion.EstadoFisico))
+            return "Naranja";
+
         int metaEpp = await ObtenerMetaEppObraAsync(idObra);
+        if (metaEpp <= 0)
+            return "Rojo";
 
         var movimientos = await _context.MovimientosEpp
             .Include(m => m.Detalles)
@@ -197,10 +212,17 @@ public class TrabajadoresController : ControllerBase
     [NonAction]
     public async Task<int> ObtenerMetaEppObraAsync(int idObra)
     {
-        int totalCatalogoObra = await _context.InventarioEpp
+        return await _context.InventarioEpp
             .CountAsync(e => e.IdObra == idObra);
+    }
 
-        return Math.Max(4, totalCatalogoObra);
+    private static bool EsEstadoDañadoOVencido(string? estado)
+    {
+        if (string.IsNullOrWhiteSpace(estado))
+            return false;
+
+        var limpio = estado.Trim().ToLowerInvariant();
+        return limpio is "dañado" or "danado" or "vencido";
     }
 
     private static string? NormalizarInduccion(string? valor)

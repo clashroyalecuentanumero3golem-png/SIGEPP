@@ -40,6 +40,7 @@ public class EppInventarioController : ControllerBase
     }
 
     // POST: api/eppinventario
+    // Al agregar un nuevo EPP al inventario de la obra, sube el umbral y recalcula el semáforo de los trabajadores
     [HttpPost]
     public async Task<ActionResult<EppInventario>> CrearEpp(EppInventario nuevo)
     {
@@ -52,6 +53,8 @@ public class EppInventarioController : ControllerBase
 
         _context.InventarioEpp.Add(nuevo);
         await _context.SaveChangesAsync();
+
+        await RecalcularSemaforoTrabajadoresObraAsync(nuevo.IdObra);
 
         return CreatedAtAction(nameof(GetEpp), new { id = nuevo.IdEpp }, nuevo);
     }
@@ -71,11 +74,17 @@ public class EppInventarioController : ControllerBase
         if (dto.StockActual < 0)
             return BadRequest(new { mensaje = "El stock no puede ser menor que 0." });
 
+        int obraAnterior = item.IdObra;
+
         item.NombreEpp = dto.NombreEpp;
         item.StockActual = dto.StockActual;
         item.IdObra = dto.IdObra;
 
         await _context.SaveChangesAsync();
+
+        await RecalcularSemaforoTrabajadoresObraAsync(item.IdObra);
+        if (obraAnterior != item.IdObra)
+            await RecalcularSemaforoTrabajadoresObraAsync(obraAnterior);
 
         return Ok(item);
     }
@@ -96,6 +105,21 @@ public class EppInventarioController : ControllerBase
         await _context.SaveChangesAsync();
 
         return Ok(item);
+    }
+
+    private async Task RecalcularSemaforoTrabajadoresObraAsync(int idObra)
+    {
+        var trabajadoresCtrl = new TrabajadoresController(_context);
+        var trabajadores = await _context.Trabajadores
+            .Where(t => t.IdObra == idObra)
+            .ToListAsync();
+
+        foreach (var t in trabajadores)
+        {
+            t.EstadoSemaforo = await trabajadoresCtrl.CalcularSemaforoPorEppAsync(t.IdTrabajador, t.IdObra);
+        }
+
+        await _context.SaveChangesAsync();
     }
 }
 

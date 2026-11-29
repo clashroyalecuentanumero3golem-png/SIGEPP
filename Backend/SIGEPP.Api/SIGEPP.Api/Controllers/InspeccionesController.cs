@@ -43,22 +43,28 @@ public class InspeccionesController : ControllerBase
         else
             nueva.FechaInspeccion = DateTime.SpecifyKind(nueva.FechaInspeccion, DateTimeKind.Utc);
 
-        // Semáforo SIGEPP: Verde / Naranja / Rojo
+        _context.Inspecciones.Add(nueva);
+        await _context.SaveChangesAsync();
+
         string estadoNormalizado = nueva.EstadoFisico.Trim().ToLowerInvariant();
-        if (!nueva.UsoCorrecto || estadoNormalizado == "malo" || estadoNormalizado == "dañado" || estadoNormalizado == "danado")
-        {
-            trabajador.EstadoSemaforo = "Rojo";
-        }
-        else if (estadoNormalizado == "regular")
+        bool esDañadoOVencido = estadoNormalizado is "dañado" or "danado" or "vencido";
+
+        if (esDañadoOVencido)
         {
             trabajador.EstadoSemaforo = "Naranja";
         }
+        else if (!nueva.UsoCorrecto || estadoNormalizado == "malo")
+        {
+            trabajador.EstadoSemaforo = "Rojo";
+        }
         else
         {
-            trabajador.EstadoSemaforo = "Verde";
+            var trabajadoresCtrl = new TrabajadoresController(_context);
+            trabajador.EstadoSemaforo = await trabajadoresCtrl.CalcularSemaforoPorEppAsync(
+                trabajador.IdTrabajador,
+                trabajador.IdObra);
         }
 
-        _context.Inspecciones.Add(nueva);
         await _context.SaveChangesAsync();
 
         return Ok(new
