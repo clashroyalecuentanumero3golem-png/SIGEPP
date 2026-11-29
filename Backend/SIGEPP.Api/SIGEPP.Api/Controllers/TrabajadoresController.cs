@@ -99,7 +99,7 @@ public class TrabajadoresController : ControllerBase
         return Ok(trabajador);
     }
 
-    // PATCH: api/trabajadores/5/estado (mantiene compatibilidad y recalcula semáforo si corresponde)
+    // PATCH: api/trabajadores/5/estado
     [HttpPatch("{id}/estado")]
     public async Task<ActionResult<Trabajador>> ActualizarEstado(
         int id,
@@ -157,7 +157,8 @@ public class TrabajadoresController : ControllerBase
     }
 
     // Calcula semáforo según cantidad de tipos de EPP distintos asignados vs meta de la obra
-    // Meta inicial = 4 (casco, calzado, chaleco, lentes); sube automáticamente si se agregan más tipos de EPP en la obra
+    // Meta base = 4 (casco, calzado, chaleco, lentes); sube automáticamente si se agregan más elementos en la obra
+    [NonAction]
     public async Task<string> CalcularSemaforoPorEppAsync(int idTrabajador, int idObra)
     {
         int metaEpp = await ObtenerMetaEppObraAsync(idObra);
@@ -193,12 +194,12 @@ public class TrabajadoresController : ControllerBase
         return "Verde";
     }
 
+    [NonAction]
     public async Task<int> ObtenerMetaEppObraAsync(int idObra)
     {
         int totalCatalogoObra = await _context.InventarioEpp
             .CountAsync(e => e.IdObra == idObra);
 
-        // Mínimo 4 (kit base: casco, calzado, chaleco, lentes); si hay más elementos en la obra, sube el umbral
         return Math.Max(4, totalCatalogoObra);
     }
 
