@@ -133,6 +133,7 @@ public class TrabajadoresController : ControllerBase
     {
         var trabajador = await _context.Trabajadores
             .Include(t => t.MovimientosEpp)
+                .ThenInclude(m => m.Detalles)
             .Include(t => t.Inspecciones)
             .Include(t => t.Asistencias)
             .FirstOrDefaultAsync(t => t.IdTrabajador == id);
@@ -140,20 +141,25 @@ public class TrabajadoresController : ControllerBase
         if (trabajador == null)
             return NotFound(new { mensaje = "Trabajador no encontrado." });
 
-        if (trabajador.MovimientosEpp.Count > 0 ||
-            trabajador.Inspecciones.Count > 0 ||
-            trabajador.Asistencias.Count > 0)
+        foreach (var mov in trabajador.MovimientosEpp.ToList())
         {
-            return Conflict(new
-            {
-                mensaje = "No se puede eliminar el trabajador porque tiene movimientos EPP, inspecciones o asistencias asociadas."
-            });
+            if (mov.Detalles.Count > 0)
+                _context.RemoveRange(mov.Detalles);
         }
+
+        if (trabajador.MovimientosEpp.Count > 0)
+            _context.RemoveRange(trabajador.MovimientosEpp);
+
+        if (trabajador.Inspecciones.Count > 0)
+            _context.RemoveRange(trabajador.Inspecciones);
+
+        if (trabajador.Asistencias.Count > 0)
+            _context.RemoveRange(trabajador.Asistencias);
 
         _context.Trabajadores.Remove(trabajador);
         await _context.SaveChangesAsync();
 
-        return Ok(new { mensaje = "Trabajador eliminado correctamente." });
+        return Ok(new { mensaje = "Trabajador y sus registros asociados eliminados correctamente." });
     }
 
     // Calcula semáforo según:
