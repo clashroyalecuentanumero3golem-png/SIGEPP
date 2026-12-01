@@ -50,10 +50,16 @@ public class MovimientosEppController : ControllerBase
         if (tipo == "reemplazo" || tipo == "reposición")
             tipo = "reposicion";
 
-        if (tipo != "entrega" && tipo != "reposicion")
-            return BadRequest(new { mensaje = "Tipo de movimiento inválido. Use: Entrega o Reemplazo." });
+        if (tipo != "entrega" && tipo != "reposicion" && tipo != "baja")
+            return BadRequest(new { mensaje = "Tipo de movimiento inválido. Use: Entrega, Reemplazo o Baja." });
 
-        string tipoNormalizado = tipo == "entrega" ? "Entrega" : "Reposicion";
+        string tipoNormalizado = tipo switch
+        {
+            "entrega" => "Entrega",
+            "reposicion" => "Reposicion",
+            "baja" => "Baja",
+            _ => dto.TipoMovimiento?.Trim() ?? string.Empty
+        };
 
         await using var tx = await _context.Database.BeginTransactionAsync();
 
