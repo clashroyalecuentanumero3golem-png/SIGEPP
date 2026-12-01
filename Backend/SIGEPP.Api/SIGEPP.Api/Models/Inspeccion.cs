@@ -14,6 +14,9 @@ public class Inspeccion
     [Column("id_trabajador")]
     public int IdTrabajador { get; set; }
 
+    [Column("id_epp")]
+    public int? IdEpp { get; set; }
+
     [Required]
     [Column("fecha_inspeccion")]
     public DateTime FechaInspeccion { get; set; }
