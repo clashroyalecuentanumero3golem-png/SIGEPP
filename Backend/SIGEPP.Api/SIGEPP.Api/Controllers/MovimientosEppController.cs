@@ -46,16 +46,21 @@ public class MovimientosEppController : ControllerBase
         if (trabajador == null)
             return BadRequest(new { mensaje = "El trabajador indicado no existe." });
 
-        string tipo = dto.TipoMovimiento.Trim().ToLowerInvariant();
-        if (tipo != "entrega" && tipo != "reposicion" && tipo != "devolucion")
-            return BadRequest(new { mensaje = "Tipo de movimiento inválido. Use: Entrega, Reposicion o Devolucion." });
+        string tipo = dto.TipoMovimiento?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (tipo == "reemplazo" || tipo == "reposición")
+            tipo = "reposicion";
+
+        if (tipo != "entrega" && tipo != "reposicion")
+            return BadRequest(new { mensaje = "Tipo de movimiento inválido. Use: Entrega o Reemplazo." });
+
+        string tipoNormalizado = tipo == "entrega" ? "Entrega" : "Reposicion";
 
         await using var tx = await _context.Database.BeginTransactionAsync();
 
         var movimiento = new MovimientoEpp
         {
             IdTrabajador = dto.IdTrabajador,
-            TipoMovimiento = dto.TipoMovimiento.Trim(),
+            TipoMovimiento = tipoNormalizado,
             FechaMovimiento = dto.FechaMovimiento == default
                 ? DateTime.UtcNow
                 : DateTime.SpecifyKind(dto.FechaMovimiento, DateTimeKind.Utc),
@@ -78,10 +83,6 @@ public class MovimientosEppController : ControllerBase
                     return BadRequest(new { mensaje = $"Stock insuficiente para '{epp.NombreEpp}' (stock actual: {epp.StockActual})." });
 
                 epp.StockActual -= detDto.Cantidad;
-            }
-            else if (tipo == "devolucion")
-            {
-                epp.StockActual += detDto.Cantidad;
             }
 
             movimiento.Detalles.Add(new DetalleMovimientoEpp
